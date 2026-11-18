@@ -22,8 +22,8 @@ export const odyssey = {
   name: 'odyssey',
   stack: 'python · discord.py · postgres',
   description: 'An RPG that lives in Discord. Live at odysseybot.net with real players.',
-  stat: 'Over 200 players, in 300 servers.',
-  featured: 'An RPG that lives in Discord, with over 200 players in 300 servers.',
+  stat: '500 members in over 400 servers.',
+  featured: 'An RPG that lives in Discord, with 500 members in over 400 servers.',
   url: 'https://odysseybot.net',
   linkLabel: 'odysseybot.net',
 };
