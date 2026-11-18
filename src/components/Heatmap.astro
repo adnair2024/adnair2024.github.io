@@ -1,0 +1,29 @@
+---
+import type { Contributions } from '../lib/contributions';
+interface Props { data: Contributions; url: string; }
+const { data, url } = Astro.props;
+
+// Pad the front so the first column starts on Sunday, like GitHub's graph.
+const first = data.days[0] ? new Date(`${data.days[0].date}T00:00:00Z`).getUTCDay() : 0;
+const cells = [...Array(first).fill(null), ...data.days];
+const weeks = Math.ceil(cells.length / 7);
+// On narrow screens only the most recent ~half year is shown (see .heat-old in global.css).
+const oldCutoff = Math.max(0, weeks - 26) * 7;
+const label = (n: number, date: string) => `${n === 0 ? 'No' : n} contribution${n === 1 ? '' : 's'} on ${date}`;
+---
+<div class="heatmap">
+  <div class="cmd-row">
+    <p class="prompt heat-cmd"><span aria-hidden="true">$ </span>git log --since=1.year | wc -l</p>
+    <a class="note" href={url} target="_blank" rel="noopener noreferrer">{data.total.toLocaleString('en-US')} contributions in the last year ↗</a>
+  </div>
+  <div class="heat-grid" aria-hidden="true">
+    {cells.map((d, i) =>
+      d
+        ? <span class:list={['heat', `heat-${d.level}`, { 'heat-old': i < oldCutoff }]} title={label(d.count, d.date)}></span>
+        : <span class:list={['heat', 'heat-pad', { 'heat-old': i < oldCutoff }]}></span>
+    )}
+  </div>
+  <div class="heat-legend note" aria-hidden="true">
+    less <span class="heat heat-0"></span><span class="heat heat-1"></span><span class="heat heat-2"></span><span class="heat heat-3"></span><span class="heat heat-4"></span> more
+  </div>
+</div>

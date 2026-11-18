@@ -12,6 +12,8 @@ import { site } from '../data/site';
 import { experience, findPlaceholders } from '../data/experience';
 import { odyssey } from '../data/projects';
 import RecentRepos from '../components/RecentRepos.astro';
+import Heatmap from '../components/Heatmap.astro';
+import { getContributions } from '../lib/contributions';
 import { getRepos, getRecentRepos } from '../lib/github';
 import { getPosts } from '../lib/blog';
 import { securityTxt } from '../lib/security';
@@ -28,6 +30,7 @@ if (placeholders.length > 0) {
 
 const repos = await getRepos();
 const recent = await getRecentRepos();
+const contributions = await getContributions();
 const posts = await getPosts(4);
 const hasResume = existsSync(join(process.cwd(), 'public', site.resumePath));
 
@@ -60,6 +63,7 @@ const shellData: ShellData = {
           <a class="btn" href={site.githubUrl} target="_blank" rel="noopener noreferrer">github ↗</a>
           {hasResume && <a class="btn" href={site.resumePath}>résumé.pdf</a>}
         </div>
+        {contributions && <Heatmap data={contributions} url={site.githubUrl} />}
       </Window>
 
       <div class="col">

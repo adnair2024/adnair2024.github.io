@@ -24,7 +24,7 @@ Status: redesign is built on branch `redesign` (not merged). Items marked **bloc
 
 ## Design decisions
 
-- [ ] Final accent color (default `#8ab4f8`; alternates `#c3a6ff`, `#f5b88a`, `#8fdcb0`). One variable in `src/styles/tokens.css`.
+- [ ] Final accent color (now orange `#f5a35c` on neutral grey; green alternate `#8fdcb0`). One variable in `src/styles/tokens.css`.
 - [ ] Stretch: use the real end-4 Material You palette. Needs the generated colors or the wallpaper. Keep WCAG AA contrast.
 
 ## Domain and hosting

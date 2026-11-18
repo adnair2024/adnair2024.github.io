@@ -1,18 +1,25 @@
 :root {
-  --bg: #0b0d12;
-  --win: #141821;
-  --win-inset: #11141c;
-  --input: #0f1218;
-  --border-idle: #222837;
-  --border-soft: #2a3142;
-  --text: #e6e8ee;
-  --text-body: #c9cfdb;
-  --text-muted: #9aa3b5;
-  --accent: #8ab4f8; /* alternates: #c3a6ff #f5b88a #8fdcb0 */
-  --on-accent: #0b0d12;
+  /* neutral dark grey base */
+  --bg: #121212;
+  --win: #1c1c1c;
+  --win-inset: #181818;
+  --input: #151515;
+  --border-idle: #2c2c2c;
+  --border-soft: #383838;
+  --text: #ececec;
+  --text-body: #d0d0d0;
+  --text-muted: #a3a3a3;
+  --accent: #f5a35c; /* alternates: #8fdcb0 (green) #c3a6ff #8ab4f8 */
+  --on-accent: #121212;
   --ok: #8fdcb0;
-  --warn: #f0c674;
+  --warn: #ecd06f;
   --err: #f4a29a;
+  /* contribution heatmap: muted grey to light grey */
+  --heat-0: #232323;
+  --heat-1: #3d3d3d;
+  --heat-2: #666666;
+  --heat-3: #9e9e9e;
+  --heat-4: #e2e2e2;
 
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --font-sans: 'IBM Plex Sans', system-ui, 'Segoe UI', sans-serif;
