@@ -61,29 +61,23 @@ like <code>{{title}}</code>, <code>{{date}}</code>, and <code>{{timestamp}}</cod
 </span></span></span><span class=line><span class=cl><span class=s>    main()
 </span></span></span><span class=line><span class=cl><span class=s>]]</span>
 </span></span><span class=line><span class=cl>
-</span></span><span class=line><span class=cl><span class=p>}</span><span class=err>```</span>
+</span></span><span class=line><span class=cl><span class=p>}</span>
+</span></span></code></pre></div><p>The templates.lua file is just meant to be a data layer used to store templates and
+a function to render those templates. We&rsquo;re storing our templates in a lookup table
+called <code>M.registry</code>. Each key maps to a string with placeholders configured like
+<code>{{title}}</code>, <code>{{date}}</code>, and <code>{{timestamp}}</code>.</p><h4 id=templateslua---the-rendering-function>templates.lua - The rendering function</h4><div class=highlight><pre tabindex=0 class=chroma><code class=language-lua data-lang=lua><span class=line><span class=cl><span class=kr>function</span> <span class=nc>M</span><span class=p>.</span><span class=nf>render</span><span class=p>(</span><span class=n>template_key</span><span class=p>,</span> <span class=n>data</span><span class=p>)</span>
+</span></span><span class=line><span class=cl>    <span class=kd>local</span> <span class=n>template</span> <span class=o>=</span> <span class=n>M.registry</span><span class=p>[</span><span class=n>template_key</span><span class=p>]</span>
+</span></span><span class=line><span class=cl>    <span class=kr>if</span> <span class=ow>not</span> <span class=n>template</span> <span class=kr>then</span> <span class=kr>return</span> <span class=kc>nil</span> <span class=kr>end</span>
 </span></span><span class=line><span class=cl>
-</span></span><span class=line><span class=cl><span class=n>The</span> <span class=n>templates.lua</span> <span class=n>file</span> <span class=n>is</span> <span class=n>just</span> <span class=n>meant</span> <span class=n>to</span> <span class=n>be</span> <span class=n>a</span> <span class=n>data</span> <span class=n>layer</span> <span class=n>used</span> <span class=n>to</span> <span class=n>store</span> <span class=n>templates</span> <span class=ow>and</span> 
-</span></span><span class=line><span class=cl><span class=n>a</span> <span class=kr>function</span> <span class=nf>to</span> <span class=n>render</span> <span class=n>those</span> <span class=n>templates</span><span class=p>.</span> <span class=n>We</span><span class=s1>&#39;re storing our templates in a lookup table 
-</span></span></span><span class=line><span class=cl><span class=s1>called `M.registry`. Each key maps to a string with placeholders configured like 
-</span></span></span><span class=line><span class=cl><span class=s1>`{{title}}`, `{{date}}`, and `{{timestamp}}`.
-</span></span></span><span class=line><span class=cl><span class=s1>
-</span></span></span><span class=line><span class=cl><span class=s1>#### templates.lua - The rendering function
-</span></span></span><span class=line><span class=cl><span class=s1>
-</span></span></span><span class=line><span class=cl><span class=s1>```lua
-</span></span></span><span class=line><span class=cl><span class=s1>function M.render(template_key, data)
-</span></span></span><span class=line><span class=cl><span class=s1>    local template = M.registry[template_key]
-</span></span></span><span class=line><span class=cl><span class=s1>    if not template then return nil end
-</span></span></span><span class=line><span class=cl><span class=s1>
-</span></span></span><span class=line><span class=cl><span class=s1>    for key, value in pairs(data) do
-</span></span></span><span class=line><span class=cl><span class=s1>        template = template:gsub(&#34;{{&#34; .. key .. &#34;}}&#34;, value)
-</span></span></span><span class=line><span class=cl><span class=s1>    end
-</span></span></span><span class=line><span class=cl><span class=s1>
-</span></span></span><span class=line><span class=cl><span class=s1>    return vim.split(template, &#34;</span><span class=se>\n</span><span class=s1>&#34;)
-</span></span></span><span class=line><span class=cl><span class=s1>end
-</span></span></span><span class=line><span class=cl><span class=s1>
-</span></span></span><span class=line><span class=cl><span class=s1>return M
-</span></span></span></code></pre></div><p>This function looks up the template by the key provided, loops through the data table, and
+</span></span><span class=line><span class=cl>    <span class=kr>for</span> <span class=n>key</span><span class=p>,</span> <span class=n>value</span> <span class=kr>in</span> <span class=n>pairs</span><span class=p>(</span><span class=n>data</span><span class=p>)</span> <span class=kr>do</span>
+</span></span><span class=line><span class=cl>        <span class=n>template</span> <span class=o>=</span> <span class=n>template</span><span class=p>:</span><span class=n>gsub</span><span class=p>(</span><span class=s2>&#34;{{&#34;</span> <span class=o>..</span> <span class=n>key</span> <span class=o>..</span> <span class=s2>&#34;}}&#34;</span><span class=p>,</span> <span class=n>value</span><span class=p>)</span>
+</span></span><span class=line><span class=cl>    <span class=kr>end</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=kr>return</span> <span class=n>vim.split</span><span class=p>(</span><span class=n>template</span><span class=p>,</span> <span class=s2>&#34;</span><span class=se>\n</span><span class=s2>&#34;</span><span class=p>)</span>
+</span></span><span class=line><span class=cl><span class=kr>end</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl><span class=kr>return</span> <span class=n>M</span>
+</span></span></code></pre></div><p>This function looks up the template by the key provided, loops through the data table, and
 replaces each instance of <code>{{key}}</code> with its corresponding value using string pattern matching
 (we use <code>:gsub()</code> for this). Then,it splits the resulting string by newlines so Neovim&rsquo;s
 buffer API can consume it as a list of lines.</p><p>Moving into init.lua, we are heading into the core logic, including the UI prompt.</p><h4 id=initlua---path-detection>init.lua - Path detection</h4><div class=highlight><pre tabindex=0 class=chroma><code class=language-lua data-lang=lua><span class=line><span class=cl><span class=kd>local</span> <span class=n>templates</span> <span class=o>=</span> <span class=n>require</span><span class=p>(</span><span class=s2>&#34;temp.templates&#34;</span><span class=p>)</span>
