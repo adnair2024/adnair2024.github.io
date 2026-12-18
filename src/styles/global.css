@@ -273,6 +273,11 @@ html:not(.js) .shell { display: none; }
 .shell-log .l-cmd { color: var(--accent); }
 .shell-log .l-muted { color: var(--text-muted); }
 .shell-log .l-err { color: var(--err); }
+.shell-log .l-ok { color: var(--ok); }
+.shell-log a { text-underline-offset: 3px; }
+/* rm -rf / : the window flashes red while the fake panic plays (skipped under reduced motion) */
+.shell.is-panic { border-color: var(--err); animation: panic-shake 300ms ease-in-out 2; }
+@keyframes panic-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 .shell-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
 .shell-chips[hidden] { display: none; }
 .shell-chips .btn { font-size: 13px; padding: 0 12px; }
@@ -330,6 +335,7 @@ a.btn, button.btn, .ws-btn, a.chip, button.chip, [data-magnetic] {
   a.btn, button.btn, .ws-btn, a.chip, button.chip, [data-magnetic] { transform: none; transition: none; }
   .media-frame.is-loading:not(.is-ready) { animation: none; background: var(--border-idle); }
   .media-frame > :is(img, video) { transition: none; }
+  .shell.is-panic { animation: none; }
 }
 
 .demo-video { display: block; width: 100%; height: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--win-inset); }

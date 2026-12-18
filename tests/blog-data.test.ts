@@ -25,7 +25,11 @@ describe('blog side windows', () => {
     const all = data.posts.map((p) => ({ date: p.date, title: p.title, url: `/blog/post/p${p.title.slice(5)}.html`, blurb: '' }));
     expect(summarize(data, all, () => 0).fortune?.url).toBe('/blog/post/p3.html');
   });
+  it('lists every post with its slug and tags for the shell', () => {
+    const p = summarize(data, shown).posts[0];
+    expect(p).toEqual({ date: '2026-12-01', title: 'post 4', url: '/blog/post/p4.html', blurb: 'about 4.', slug: 'p4', tags: ['go'] });
+  });
   it('shows nothing when the data is missing', () => {
-    expect(summarize({}, shown)).toEqual({ tags: [], stats: null, fortune: null });
+    expect(summarize({}, shown)).toEqual({ tags: [], stats: null, fortune: null, posts: [] });
   });
 });

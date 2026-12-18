@@ -2,7 +2,7 @@
 import type { ShellData } from '../scripts/shell-core';
 interface Props { data: ShellData; }
 const { data } = Astro.props;
-const chips = ['help', 'neofetch', 'ls projects', 'cat about.txt'];
+const chips = ['help', 'ls blog', 'grep neovim', 'neofetch'];
 ---
 <section class="win shell" id="shell" aria-labelledby="shell-h" data-shell={JSON.stringify(data)}>
   <p class="win-title" aria-hidden="true">kitty — ~/shell</p>
@@ -13,7 +13,7 @@ const chips = ['help', 'neofetch', 'ls projects', 'cat about.txt'];
   </div>
   <div class="shell-row">
     <label for="shell-input"><span class="ps" aria-hidden="true">$</span><span class="sr-only">Shell command</span></label>
-    <input id="shell-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="try: help, neofetch, ls projects" />
+    <input id="shell-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="try: help, ls blog, grep neovim" />
   </div>
   <p class="shell-hint">Optional. Everything here is clickable too.</p>
 </section>

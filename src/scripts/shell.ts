@@ -20,6 +20,8 @@ export function initShell() {
 
   const history = new History();
   const ctx: Ctx = { data, goto };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let timers: number[] = [];
 
   function trim() {
     while (log!.children.length > MAX_LINES) log!.firstElementChild?.remove();
@@ -27,19 +29,27 @@ export function initShell() {
   }
 
   // All text goes in via textContent: nothing the visitor types is ever parsed as HTML.
-  function addLine(text: string, kind?: string, href?: string) {
+  function addLine(text: string, kind?: string, href?: string, linkText?: string) {
     const div = document.createElement('div');
     if (kind) div.className = `l-${kind}`;
     div.textContent = text;
     if (href) {
       const a = document.createElement('a');
       a.href = href;
-      a.textContent = href;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
+      a.textContent = linkText ?? href;
+      if (/^https?:/.test(href) && new URL(href).origin !== location.origin) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
       div.append(a);
     }
     log!.append(div);
+  }
+
+  function cancelPlayback() {
+    timers.forEach((t) => clearTimeout(t));
+    timers = [];
+    root!.classList.remove('is-panic');
   }
 
   function finish() {
@@ -48,12 +58,34 @@ export function initShell() {
   }
 
   function exec(raw: string) {
+    cancelPlayback();
     addLine(`$ ${raw}`, 'cmd');
     history.push(raw);
+    const ws = document.documentElement.dataset.ws;
+    ctx.cwd = ws === 'projects' || ws === 'blog' ? ws : 'home';
     const result = run(raw, ctx);
     if (result.clear) log!.replaceChildren();
-    for (const l of result.lines) addLine(l.text, l.kind, l.href);
+    for (const l of result.lines) addLine(l.text, l.kind, l.href, l.linkText);
     finish();
+
+    const chunks = result.stream ?? [];
+    const delay = still.matches ? 0 : result.delay ?? 300;
+    if (result.effect === 'panic' && !still.matches) root!.classList.add('is-panic');
+    chunks.forEach((chunk, i) => {
+      const show = () => {
+        for (const l of chunk) addLine(l.text, l.kind, l.href, l.linkText);
+        finish();
+        if (i === chunks.length - 1) root!.classList.remove('is-panic');
+      };
+      if (delay === 0) show();
+      else timers.push(window.setTimeout(show, delay * (i + 1)));
+    });
+
+    // cat <post>: show where it's going, then open it on this site.
+    if (result.navigate) {
+      const to = result.navigate;
+      timers.push(window.setTimeout(() => location.assign(to), still.matches ? 0 : 450));
+    }
   }
 
   addLine('welcome to ashwin@arch.', 'muted');

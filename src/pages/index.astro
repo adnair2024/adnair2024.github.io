@@ -45,8 +45,11 @@ const shellProjects = repos.map((r) => ({ name: r.name, url: r.url }));
 shellProjects.splice(Math.min(1, shellProjects.length), 0, { name: odyssey.name, url: odyssey.url });
 const shellData: ShellData = {
   projects: shellProjects,
-  posts: posts.map((p) => ({ date: p.date, title: p.title })),
+  posts: blogData.posts.length
+    ? blogData.posts.map((p) => ({ date: p.date, title: p.title, slug: p.slug, url: p.url, tags: p.tags, blurb: p.blurb }))
+    : posts.map((p) => ({ date: p.date, title: p.title })),
   securityTxt: securityTxt().trimEnd(),
+  links: { github: site.githubUrl, email: site.email, ...(hasResume ? { resume: site.resumePath } : {}) },
 };
 ---
 <Base>

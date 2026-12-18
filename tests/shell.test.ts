@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commands, complete, History, run, type ShellData, type Workspace } from '../src/scripts/shell-core';
+import { commands, complete, History, run, type Ctx, type ShellData, type Workspace } from '../src/scripts/shell-core';
 
 const data: ShellData = {
   projects: [
@@ -29,7 +29,7 @@ describe('commands', () => {
   });
 
   it('help is exact', () => {
-    expect(out('help')).toContain('  open <project>    bulwark, termwerm, term-manga, blamey, odyssey');
+    expect(out('help')).toContain('  open <name>       a project, github or resume');
     expect(out('help').startsWith('commands:\n')).toBe(true);
   });
 
@@ -77,7 +77,7 @@ describe('commands', () => {
   });
 
   it('sudo and clear', () => {
-    expect(out('sudo rm -rf /')).toBe('visitor is not in the sudoers file. this incident will be reported.');
+    expect(out('sudo rm -rf /')).toBe('nice try. visitor is not in the sudoers file.');
     expect(run('clear', setup().ctx).clear).toBe(true);
   });
 
@@ -91,6 +91,72 @@ describe('commands', () => {
   it('echoes hostile input as plain text data, never markup', () => {
     const r = run('<img src=x onerror=alert(1)>', setup().ctx);
     expect(r.lines[0].text).toBe('<img: command not found. try help');
+  });
+});
+
+const blogData: ShellData = {
+  ...data,
+  posts: [
+    { date: '2026-10-04', title: 'termwerm', slug: 'termwerm', url: '/blog/post/termwerm.html', tags: ['coding', 'go'], blurb: 'Big O, at a glance.' },
+    { date: '2026-09-26', title: 'A quick Neovim Plugin', slug: 'temp-nvim', url: '/blog/post/temp-nvim.html', tags: ['neovim', 'coding'], blurb: 'Templates for Hugo.' },
+  ],
+  links: { github: 'https://github.com/adnair2024', email: 'adnair2024@gmail.com' },
+};
+const blogCtx = () => {
+  const visited: Workspace[] = [];
+  return { visited, ctx: { data: blogData, goto: (w: Workspace) => visited.push(w) } as Ctx };
+};
+
+describe('navigation, search and links', () => {
+  it('cd understands ~/dir, .. and remembers where it is for ls', () => {
+    const { ctx, visited } = blogCtx();
+    run('cd ~/blog', ctx);
+    expect(ctx.cwd).toBe('blog');
+    expect(run('ls', ctx).lines.map((l) => l.text)).toEqual([
+      '2026-10-04  termwerm.md  termwerm',
+      '2026-09-26  temp-nvim.md  A quick Neovim Plugin',
+    ]);
+    run('cd ..', ctx);
+    run('cd /projects/', ctx);
+    expect(visited).toEqual(['blog', 'home', 'projects']);
+  });
+  it('cat <post> opens the post', () => {
+    const r = run('cat temp-nvim.md', blogCtx().ctx);
+    expect(r.navigate).toBe('/blog/post/temp-nvim.html');
+    expect(run('cat ~/blog/termwerm', blogCtx().ctx).navigate).toBe('/blog/post/termwerm.html');
+    expect(run('cat nope.md', blogCtx().ctx).lines[0].kind).toBe('err');
+  });
+  it('grep searches titles, tags and blurbs', () => {
+    expect(run('grep neovim', blogCtx().ctx).lines.map((l) => l.linkText)).toEqual(['temp-nvim.md']);
+    expect(run('grep coding', blogCtx().ctx).lines).toHaveLength(2);
+    expect(run('grep big o', blogCtx().ctx).lines.map((l) => l.href)).toEqual(['/blog/post/termwerm.html']);
+    expect(run('grep zzz', blogCtx().ctx).lines[0].text).toBe('no posts match "zzz"');
+    expect(run('grep', blogCtx().ctx).lines[0].kind).toBe('err');
+  });
+  it('open github, open resume and mail use the site links', () => {
+    expect(run('open github', blogCtx().ctx).lines[0].href).toBe('https://github.com/adnair2024');
+    expect(run('open resume', blogCtx().ctx).lines[0].kind).toBe('err');
+    expect(run('mail', blogCtx().ctx).lines[0]).toEqual({ text: '→ ', href: 'mailto:adnair2024@gmail.com', linkText: 'adnair2024@gmail.com' });
+  });
+  it('completes post names and grep tags', () => {
+    expect(complete('cat term', blogData).value).toBe('cat termwerm.md');
+    expect(complete('grep neo', blogData).value).toBe('grep neovim ');
+    expect(complete('open gi', blogData).value).toBe('open github ');
+  });
+});
+
+describe('easter eggs', () => {
+  it('pacman -Syu plays a fake update', () => {
+    const r = run('pacman -Syu', setup().ctx);
+    expect(r.stream?.length).toBeGreaterThan(3);
+    expect(r.stream?.at(-1)?.[0].text).toContain('nothing was installed');
+    expect(out('pacman -S vim')).toContain('unless you are root');
+  });
+  it('rm -rf / plays a fake panic, other rm does not', () => {
+    const r = run('rm -rf /', setup().ctx);
+    expect(r.effect).toBe('panic');
+    expect(r.stream?.at(-1)?.[0].text).toContain('nothing was deleted');
+    expect(out('rm file.txt')).toBe('rm: nice try.');
   });
 });
 

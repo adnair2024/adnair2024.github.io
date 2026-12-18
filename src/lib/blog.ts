@@ -81,7 +81,8 @@ export async function getPosts(limit = 4): Promise<Post[]> {
 
 export interface BlogTag { name: string; url: string; count: number }
 export interface BlogStats { posts: number; words: number; first: string; last: string }
-export interface BlogData { tags: BlogTag[]; stats: BlogStats | null; fortune: Post | null }
+export interface BlogPost extends Post { slug: string; tags: string[] }
+export interface BlogData { tags: BlogTag[]; stats: BlogStats | null; fortune: Post | null; posts: BlogPost[] }
 
 interface IndexPost { title: string; url: string; date: string; words: number; blurb: string; tags: string[] }
 interface IndexJson { posts?: IndexPost[]; tags?: BlogTag[] }
@@ -97,7 +98,18 @@ export function summarize(data: IndexJson, shown: Post[], pick: () => number = M
   const tags = (data.tags ?? [])
     .filter((t) => t && t.name && t.url)
     .map((t) => ({ name: String(t.name), url: localPath(t.url), count: Number(t.count) || 0 }));
-  if (posts.length === 0) return { tags, stats: null, fortune: null };
+  const all: BlogPost[] = posts.map((p) => {
+    const url = localPath(p.url);
+    return {
+      date: p.date,
+      title: text(p.title),
+      url,
+      blurb: text(p.blurb ?? ''),
+      slug: url.split('/').pop()?.replace(/\.html$/, '') ?? '',
+      tags: Array.isArray(p.tags) ? p.tags.map(String) : [],
+    };
+  });
+  if (posts.length === 0) return { tags, stats: null, fortune: null, posts: all };
 
   const dates = posts.map((p) => p.date).filter(Boolean).sort();
   const stats: BlogStats = {
@@ -113,7 +125,7 @@ export function summarize(data: IndexJson, shown: Post[], pick: () => number = M
   const f = pool.length ? pool[Math.min(pool.length - 1, Math.floor(pick() * pool.length))] : null;
   const fortune = f ? { date: f.date, title: text(f.title), url: localPath(f.url), blurb: text(f.blurb ?? '') } : null;
 
-  return { tags, stats, fortune };
+  return { tags, stats, fortune, posts: all };
 }
 
 export async function getBlogData(shown: Post[]): Promise<BlogData> {
@@ -121,6 +133,6 @@ export async function getBlogData(shown: Post[]): Promise<BlogData> {
     return summarize(JSON.parse(await readFile(INDEX, 'utf8')) as IndexJson, shown);
   } catch (err) {
     console.warn(`[blog] could not read blog/index.json: ${(err as Error).message}`);
-    return { tags: [], stats: null, fortune: null };
+    return { tags: [], stats: null, fortune: null, posts: [] };
   }
 }
