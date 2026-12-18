@@ -288,10 +288,33 @@ html:not(.js) .shell { display: none; }
   .hero-copy { font-size: 17px; }
 }
 
+/* ---------- magnetic buttons (src/scripts/magnetic.ts sets --mx/--my) ---------- */
+
+a.btn, button.btn, .ws-btn, a.chip, button.chip, [data-magnetic] {
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+  transition: transform 450ms cubic-bezier(.2, .8, .2, 1), border-color 150ms ease;
+}
+.is-magnet { transition: transform 120ms ease-out, border-color 150ms ease; }
+
+/* ---------- skeletons, for media only (src/scripts/media.ts) ---------- */
+
+.media-frame { position: relative; border-radius: var(--radius-card); }
+.media-frame.is-loading:not(.is-ready) {
+  background: linear-gradient(100deg, var(--win-inset) 30%, var(--border-idle) 50%, var(--win-inset) 70%);
+  background-size: 250% 100%;
+  animation: skel 1.4s ease-in-out infinite;
+}
+.media-frame.is-loading > :is(img, video) { opacity: 0; transition: opacity 400ms ease; }
+.media-frame.is-ready > :is(img, video) { opacity: 1; }
+@keyframes skel { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .caret { animation: none; }
   .ws.enter-right, .ws.enter-left { animation: none; }
   .win { transition: none; }
+  a.btn, button.btn, .ws-btn, a.chip, button.chip, [data-magnetic] { transform: none; transition: none; }
+  .media-frame.is-loading:not(.is-ready) { animation: none; background: var(--border-idle); }
+  .media-frame > :is(img, video) { transition: none; }
 }
 
 .demo-video { display: block; width: 100%; height: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--win-inset); }
