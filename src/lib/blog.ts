@@ -75,3 +75,52 @@ export async function getPosts(limit = 4): Promise<Post[]> {
     return [];
   }
 }
+
+// ---------- tags, stats and fortune windows ----------
+// blog/index.json is written by the Hugo build (blog-source: layouts/index.json).
+
+export interface BlogTag { name: string; url: string; count: number }
+export interface BlogStats { posts: number; words: number; first: string; last: string }
+export interface BlogData { tags: BlogTag[]; stats: BlogStats | null; fortune: Post | null }
+
+interface IndexPost { title: string; url: string; date: string; words: number; blurb: string; tags: string[] }
+interface IndexJson { posts?: IndexPost[]; tags?: BlogTag[] }
+
+const INDEX = join(process.cwd(), 'blog/index.json');
+
+/**
+ * Builds the three windows' data. `shown` are the posts already listed in ~/blog, so the
+ * fortune picks an older one; `pick` returns [0, 1) and is Math.random at build time.
+ */
+export function summarize(data: IndexJson, shown: Post[], pick: () => number = Math.random): BlogData {
+  const posts = (data.posts ?? []).filter((p) => p && p.title && p.url);
+  const tags = (data.tags ?? [])
+    .filter((t) => t && t.name && t.url)
+    .map((t) => ({ name: String(t.name), url: localPath(t.url), count: Number(t.count) || 0 }));
+  if (posts.length === 0) return { tags, stats: null, fortune: null };
+
+  const dates = posts.map((p) => p.date).filter(Boolean).sort();
+  const stats: BlogStats = {
+    posts: posts.length,
+    words: posts.reduce((n, p) => n + (Number(p.words) || 0), 0),
+    first: dates[0] ?? '',
+    last: dates[dates.length - 1] ?? '',
+  };
+
+  const seen = new Set(shown.map((p) => p.url));
+  let pool = posts.filter((p) => !seen.has(localPath(p.url)));
+  if (pool.length === 0) pool = posts.slice(1);
+  const f = pool.length ? pool[Math.min(pool.length - 1, Math.floor(pick() * pool.length))] : null;
+  const fortune = f ? { date: f.date, title: text(f.title), url: localPath(f.url), blurb: text(f.blurb ?? '') } : null;
+
+  return { tags, stats, fortune };
+}
+
+export async function getBlogData(shown: Post[]): Promise<BlogData> {
+  try {
+    return summarize(JSON.parse(await readFile(INDEX, 'utf8')) as IndexJson, shown);
+  } catch (err) {
+    console.warn(`[blog] could not read blog/index.json: ${(err as Error).message}`);
+    return { tags: [], stats: null, fortune: null };
+  }
+}

@@ -1,0 +1,51 @@
+---
+// The middle column of workspace 3: README, then tags, stats and a fortune from the archive.
+// All of it comes from blog/index.json at build time; nothing loads in the browser.
+import Window from './Window.astro';
+import type { BlogData } from '../lib/blog';
+interface Props { data: BlogData; }
+const { tags, stats, fortune } = Astro.props.data;
+const n = (x: number) => x.toLocaleString('en-US');
+---
+<div class="blog-col">
+  <Window title="kitty — ~/blog/README" labelledby="readme-h" class="win-readme">
+    <h2 class="sr-only" id="readme-h">Blog README</h2>
+    <p class="readme-copy">Notes on Neovim, tooling and tinkering, written in Markdown and built with Hugo.</p>
+    <p class="readme-topics">topics: neovim · coding · tech · fun</p>
+  </Window>
+
+  {tags.length > 0 && (
+    <Window title="kitty — ~/blog/tags" labelledby="btags-h" class="win-btags">
+      <h2 class="cmd" id="btags-h"><span class="ps" aria-hidden="true">$ </span>ls ~/blog/tags</h2>
+      <ul class="chips chips-tight" aria-label="Blog tags">
+        {tags.map((t) => (
+          <li><a class="chip" href={t.url}>#{t.name} <span class="chip-count">{t.count}</span></a></li>
+        ))}
+      </ul>
+    </Window>
+  )}
+
+  {stats && (
+    <Window title="kitty — ~/blog/stats" labelledby="bstats-h" class="win-bstats">
+      <h2 class="cmd" id="bstats-h"><span class="ps" aria-hidden="true">$ </span>wc -w ~/blog/post/*</h2>
+      <ul class="wc">
+        <li><span class="wc-n">{n(stats.posts)}</span><span class="wc-l">posts</span></li>
+        <li><span class="wc-n">{n(stats.words)}</span><span class="wc-l">words</span></li>
+        <li><span class="wc-n">{stats.first}</span><span class="wc-l">first post</span></li>
+        <li><span class="wc-n">{stats.last}</span><span class="wc-l">last updated</span></li>
+      </ul>
+    </Window>
+  )}
+
+  {fortune && (
+    <Window title="kitty — ~/fortune" labelledby="bfortune-h" class="win-fortune">
+      <h2 class="cmd" id="bfortune-h"><span class="ps" aria-hidden="true">$ </span>fortune ~/blog</h2>
+      <p class="note fortune-note">from the archive:</p>
+      <a class="fortune" href={fortune.url}>
+        <span class="post-title">{fortune.title}</span>
+        {fortune.blurb && <span class="post-blurb">{fortune.blurb}</span>}
+        <span class="post-date">{fortune.date}</span>
+      </a>
+    </Window>
+  )}
+</div>

@@ -15,7 +15,8 @@ import RecentRepos from '../components/RecentRepos.astro';
 import Heatmap from '../components/Heatmap.astro';
 import { getContributions } from '../lib/contributions';
 import { getRepos, getRecentRepos } from '../lib/github';
-import { getPosts } from '../lib/blog';
+import { getBlogData, getPosts } from '../lib/blog';
+import BlogSide from '../components/BlogSide.astro';
 import { securityTxt } from '../lib/security';
 import type { ShellData } from '../scripts/shell-core';
 
@@ -32,6 +33,7 @@ const repos = await getRepos();
 const recent = await getRecentRepos();
 const contributions = await getContributions();
 const posts = await getPosts(4);
+const blogData = await getBlogData(posts);
 const hasResume = existsSync(join(process.cwd(), 'public', site.resumePath));
 
 const featuredItems = [
@@ -160,11 +162,7 @@ const shellData: ShellData = {
         </div>
         <BlogList posts={posts} />
       </Window>
-      <Window title="kitty — ~/blog/README" labelledby="readme-h" class="win-readme">
-        <h2 class="sr-only" id="readme-h">Blog README</h2>
-        <p class="readme-copy">Notes on Neovim, tooling and tinkering, written in Markdown and built with Hugo.</p>
-        <p class="readme-topics">topics: neovim · coding · tech · fun</p>
-      </Window>
+      <BlogSide data={blogData} />
     </div>
   </div>
 

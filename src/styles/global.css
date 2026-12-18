@@ -231,6 +231,20 @@ html.js[data-ws="blog"] #blog { display: flex; }
 
 .win-blog { flex: 999 1 480px; }
 .win-readme { flex: 1 1 300px; align-self: flex-start; }
+.blog-col { flex: 1 1 300px; align-self: flex-start; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.blog-col > .win { flex: none; align-self: stretch; }
+.chips-tight { margin-bottom: 0; }
+a.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+a.chip:hover { text-decoration: none; color: var(--text); border-color: var(--accent); }
+.chip-count { color: var(--accent); }
+.wc { display: grid; gap: 6px; font-family: var(--font-mono); font-size: 14px; }
+.wc li { display: grid; grid-template-columns: 11ch 1fr; gap: 14px; align-items: baseline; }
+.wc-n { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.wc-l { color: var(--text-muted); }
+.fortune-note { margin-bottom: 8px; }
+.fortune { display: grid; gap: 4px; color: inherit; padding: 12px 14px; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--win-inset); }
+.fortune:hover { text-decoration: none; border-color: var(--accent); }
+.fortune:hover .post-title { color: var(--accent); }
 .posts { border-top: 1px solid var(--border-idle); }
 .post-row {
   display: grid; grid-template-columns: 104px 1fr; gap: 4px 16px; align-items: baseline;
