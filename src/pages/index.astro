@@ -32,7 +32,7 @@ if (placeholders.length > 0) {
 const repos = await getRepos();
 const recent = await getRecentRepos();
 const contributions = await getContributions();
-const posts = await getPosts(4);
+const posts = await getPosts(6);
 const blogData = await getBlogData(posts);
 const hasResume = existsSync(join(process.cwd(), 'public', site.resumePath));
 

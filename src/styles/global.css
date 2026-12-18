@@ -233,8 +233,9 @@ html.js[data-ws="blog"] #blog { display: flex; }
 .win-readme { flex: 1 1 300px; align-self: flex-start; }
 .blog-col { flex: 1 1 300px; align-self: flex-start; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
 .blog-col > .win { flex: none; align-self: stretch; }
-.chips-tight { margin-bottom: 0; }
-a.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.chips-tight { margin-bottom: 0; gap: 6px; }
+a.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; }
+@media (pointer: coarse) { a.chip { min-height: 44px; } }
 a.chip:hover { text-decoration: none; color: var(--text); border-color: var(--accent); }
 .chip-count { color: var(--accent); }
 .wc { display: grid; gap: 6px; font-family: var(--font-mono); font-size: 14px; }
