@@ -1,0 +1,67 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ireland, negative DST, and a backwards tzlocal() in dateutil · Ashwin Nair</title><meta name=description content="Next up in my open-source run is dateutil."><meta name=theme-color content="#121212"><link rel=canonical href=https://adnr.me/blog/post/dateutil-tzlocal-negative-dst.html><link rel=icon href=https://adnr.me/favicon.svg type=image/svg+xml><link rel=icon href=https://adnr.me/favicon.png type=image/png sizes=32x32><link rel=apple-touch-icon href=https://adnr.me/apple-touch-icon.png><link rel=preload href=https://adnr.me/fonts/jetbrains-mono-latin-400-normal.woff2 as=font type=font/woff2 crossorigin><link rel=preload href=https://adnr.me/fonts/ibm-plex-sans-latin-400-normal.woff2 as=font type=font/woff2 crossorigin><meta property="og:type" content="article"><meta property="og:title" content="Ireland, negative DST, and a backwards tzlocal() in dateutil · Ashwin Nair"><meta property="og:description" content="Next up in my open-source run is dateutil."><meta property="og:url" content="https://adnr.me/blog/post/dateutil-tzlocal-negative-dst.html"><link rel=stylesheet href=https://adnr.me/blog/css/blog.min.46056e8e305f60dbbf609b9d917e224508764d71409b3723af02d2e1707c468b.css><script src=https://adnr.me/blog/js/blog.min.78cd279c61a402526981dddd6802cd871c6fcdb09e706936dca1b6208db2d8b2.js defer></script></head><body><a class=skip-link href=#main>Skip to content</a><header class=topbar><nav aria-label=Workspaces class=ws-nav><a class=ws-btn href=https://adnr.me/>1 home</a>
+<a class=ws-btn href=https://adnr.me/#projects>2 projects</a>
+<a class="ws-btn is-active" href=https://adnr.me/blog/ aria-current=page>3 blog</a></nav><p class=bar-path>ashwin@arch <span class=accent>~/blog/post/dateutil-tzlocal-negative-dst</span></p><div class=bar-right><span>go · linux · security</span>
+<time class=clock id=clock hidden>--:--</time></div></header><main id=main class=desk><div class=workspaces><div class=ws><article class="win win-main win-post is-focused" aria-labelledby=post-h><p class=win-title aria-hidden=true>kitty — ~/blog/post/dateutil-tzlocal-negative-dst.md</p><p class=cmd><span aria-hidden=true>$ </span>cat dateutil-tzlocal-negative-dst.md</p><header class=post-head><h1 class=post-h1 id=post-h>Ireland, negative DST, and a backwards tzlocal() in dateutil</h1><p class=post-meta><time datetime=2026-12-19>2026-12-19</time>
+· 4 min read · in <a href=https://adnr.me/blog/categories/coding.html>coding</a></p><ul class=chips><li><a class=chip href=https://adnr.me/blog/tags/coding.html>#coding</a></li><li><a class=chip href=https://adnr.me/blog/tags/open-source.html>#open-source</a></li><li><a class=chip href=https://adnr.me/blog/tags/python.html>#python</a></li><li><a class=chip href=https://adnr.me/blog/tags/timezones.html>#timezones</a></li></ul></header><div class=prose><h2 id=intro>Intro</h2><p>Next up in my open-source run is <a href=https://github.com/dateutil/dateutil>dateutil</a>.
+If you&rsquo;ve written Python that deals with dates, you&rsquo;ve probably imported it at
+some point, even if only because something else pulled it in. It&rsquo;s also fuzz
+tested, which is the bar I set for picking projects.</p><p>The issue I picked first was <a href=https://github.com/dateutil/dateutil/issues/1048>#1048</a>:
+<code>datetime_ambiguous()</code> saying <code>False</code> for the hour that repeats when Ireland
+turns its clocks back. Before writing anything I ran the reproducer from the
+issue on the current <code>master</code>, and it printed <code>True</code>. A rewrite of dateutil&rsquo;s
+<code>tzfile</code> class earlier this year (a backport of the standard library&rsquo;s
+<code>zoneinfo</code> logic) had already fixed it, and the issue just never got closed.</p><p>So I went looking at its neighbours, and found <a href=https://github.com/dateutil/dateutil/issues/1009>#1009</a>:
+<code>tzlocal()</code> gives the wrong time zone in Ireland. That one still reproduces.</p><h2 id=the-problem-irelands-dst-is-backwards>The problem: Ireland&rsquo;s DST is &ldquo;backwards&rdquo;</h2><p>This one surprised me. In the IANA time zone data, Irish Standard Time (IST,
+UTC+1) is the <em>standard</em> time for Ireland, and winter GMT is treated as
+&ldquo;daylight saving time&rdquo; with a save of <strong>minus</strong> one hour. Legally that&rsquo;s how
+Ireland defines it, so the database does the same thing. London and Dublin
+have the exact same clocks, but the DST flag is flipped:</p><table><thead><tr><th>Date</th><th>Europe/London</th><th>Europe/Dublin</th></tr></thead><tbody><tr><td>January</td><td>GMT, <code>isdst=0</code></td><td>GMT, <code>isdst=1</code></td></tr><tr><td>July</td><td>BST (+1), <code>isdst=1</code></td><td>IST (+1), <code>isdst=0</code></td></tr></tbody></table><p>Some systems ship the data in a &ldquo;rearguard&rdquo; format that turns this back into a
+normal positive DST, which is why plenty of people never hit the bug. If your
+system uses the main format, you can see it with a POSIX <code>TZ</code> string:</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=cl><span class=nv>TZ</span><span class=o>=</span><span class=s2>&#34;IST-1GMT0,M10.5.0,M3.5.0/1&#34;</span> python -c <span class=s2>&#34;
+</span></span></span><span class=line><span class=cl><span class=s2>from datetime import datetime
+</span></span></span><span class=line><span class=cl><span class=s2>from dateutil import tz
+</span></span></span><span class=line><span class=cl><span class=s2>print(datetime(2020, 2, 29, 19, tzinfo=tz.tzlocal()).tzname())&#34;</span>
+</span></span><span class=line><span class=cl><span class=c1># IST   (it&#39;s February, this should be GMT)</span>
+</span></span></code></pre></div><h2 id=technical-deep-dive>Technical deep-dive</h2><p><code>tzlocal()</code> is built on top of Python&rsquo;s <code>time</code> module. It takes the standard
+offset from <code>time.timezone</code>, the DST offset from <code>time.altzone</code>, and then asks
+<code>time.localtime()</code> whether a given moment has <code>tm_isdst</code> set.</p><p>The catch is that Python&rsquo;s <code>time</code> module computes <code>timezone</code> and <code>altzone</code> by
+looking at January and July and treating the lower offset as standard. For
+Dublin that gives <code>timezone = 0</code> (GMT) and <code>altzone = -3600</code> (IST), which is
+the &ldquo;normal&rdquo; way around. But the C library still reports <code>tm_isdst=1</code> in
+winter, because that&rsquo;s what the data says. So <code>tzlocal()</code> saw the DST flag in
+February and handed back the IST offset, and did the opposite in summer.</p><ul><li><strong>Aim:</strong> make <code>tzlocal()</code> give the right offset and name in zones with
+negative DST, without changing anything for every other zone.</li><li><strong>Logic:</strong> check one date in January and one in July. If the date flagged as
+DST is actually sitting at the <em>standard</em> offset, the flag is inverted for
+this zone, so remember that and flip it.</li></ul><p>The detection runs once when the <code>tzlocal()</code> object is created:</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-python data-lang=python><span class=line><span class=cl><span class=nd>@staticmethod</span>
+</span></span><span class=line><span class=cl><span class=k>def</span> <span class=nf>_detect_flipped_isdst</span><span class=p>():</span>
+</span></span><span class=line><span class=cl>    <span class=n>year</span> <span class=o>=</span> <span class=n>time</span><span class=o>.</span><span class=n>localtime</span><span class=p>()</span><span class=o>.</span><span class=n>tm_year</span>
+</span></span><span class=line><span class=cl>    <span class=k>for</span> <span class=n>month</span> <span class=ow>in</span> <span class=p>(</span><span class=mi>1</span><span class=p>,</span> <span class=mi>7</span><span class=p>):</span>
+</span></span><span class=line><span class=cl>        <span class=n>lt</span> <span class=o>=</span> <span class=n>time</span><span class=o>.</span><span class=n>localtime</span><span class=p>(</span><span class=n>calendar</span><span class=o>.</span><span class=n>timegm</span><span class=p>((</span><span class=n>year</span><span class=p>,</span> <span class=n>month</span><span class=p>,</span> <span class=mi>15</span><span class=p>,</span> <span class=mi>12</span><span class=p>,</span> <span class=mi>0</span><span class=p>,</span> <span class=mi>0</span><span class=p>)))</span>
+</span></span><span class=line><span class=cl>        <span class=k>if</span> <span class=n>lt</span><span class=o>.</span><span class=n>tm_isdst</span> <span class=o>&gt;</span> <span class=mi>0</span><span class=p>:</span>
+</span></span><span class=line><span class=cl>            <span class=n>gmtoff</span> <span class=o>=</span> <span class=nb>getattr</span><span class=p>(</span><span class=n>lt</span><span class=p>,</span> <span class=s2>&#34;tm_gmtoff&#34;</span><span class=p>,</span> <span class=kc>None</span><span class=p>)</span>
+</span></span><span class=line><span class=cl>            <span class=k>return</span> <span class=n>gmtoff</span> <span class=ow>is</span> <span class=ow>not</span> <span class=kc>None</span> <span class=ow>and</span> <span class=n>gmtoff</span> <span class=o>==</span> <span class=o>-</span><span class=n>time</span><span class=o>.</span><span class=n>timezone</span>
+</span></span><span class=line><span class=cl>
+</span></span><span class=line><span class=cl>    <span class=k>return</span> <span class=kc>False</span>
+</span></span></code></pre></div><p>And the one place that reads the flag just XORs it:</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-python data-lang=python><span class=line><span class=cl><span class=k>def</span> <span class=nf>_naive_is_dst</span><span class=p>(</span><span class=bp>self</span><span class=p>,</span> <span class=n>dt</span><span class=p>):</span>
+</span></span><span class=line><span class=cl>    <span class=n>timestamp</span> <span class=o>=</span> <span class=n>_datetime_to_timestamp</span><span class=p>(</span><span class=n>dt</span><span class=p>)</span>
+</span></span><span class=line><span class=cl>    <span class=n>isdst</span> <span class=o>=</span> <span class=n>time</span><span class=o>.</span><span class=n>localtime</span><span class=p>(</span><span class=n>timestamp</span> <span class=o>+</span> <span class=n>time</span><span class=o>.</span><span class=n>timezone</span><span class=p>)</span><span class=o>.</span><span class=n>tm_isdst</span> <span class=o>&gt;</span> <span class=mi>0</span>
+</span></span><span class=line><span class=cl>    <span class=k>return</span> <span class=n>isdst</span> <span class=o>!=</span> <span class=bp>self</span><span class=o>.</span><span class=n>_isdst_flipped</span>
+</span></span></code></pre></div><p>I liked this approach because everything else in <code>tzlocal()</code> (the ambiguity
+check, <code>fold</code> handling, the names) already works for a normal positive DST
+zone. Once the flag means what the rest of the class expects, all of that
+just works for Dublin too, and nothing changes for zones where the flag was
+already right.</p><h2 id=testing-it>Testing it</h2><p>The tests use the same trick as the reproducer: set <code>TZ</code> to Dublin&rsquo;s POSIX
+rule so they don&rsquo;t depend on which tz data the CI machine has.</p><ol><li><strong>Offsets and names:</strong> February is GMT at +00:00 and July is IST at +01:00.</li><li><strong>The repeated hour:</strong> 01:30 on 2018-10-28 is ambiguous; <code>fold=0</code> is IST
+and <code>fold=1</code> is GMT.</li><li><strong>Dublin vs London:</strong> I walk every hour of 2018, with both <code>fold</code> values,
+and check that <code>tzlocal()</code> gives the same offsets and ambiguity answers for
+Dublin&rsquo;s rule and London&rsquo;s. The only hour I skip is 01:00 on 2018-03-25,
+which doesn&rsquo;t exist in either zone.</li></ol><p>All of these fail on <code>master</code> and pass with the fix, and the rest of the test
+suite gives the same results before and after.</p><h2 id=wrapping-up>Wrapping up</h2><p>The thing I&rsquo;ll remember from this one is that the first issue I picked was
+already fixed, and I only found that out because I ran it before touching
+anything. That&rsquo;s now step one for me. I also didn&rsquo;t know negative DST was a
+thing, and it&rsquo;s a nice example of how &ldquo;the data is correct&rdquo; and &ldquo;the code is
+correct&rdquo; can both be true and still give you a wrong answer when they make
+different assumptions. The fix is up for review as
+<a href=https://github.com/dateutil/dateutil/pull/1720>pull request #1720</a>, and I&rsquo;ll
+update this post with how it goes.</p></div></article><nav class="win win-side win-sticky" aria-labelledby=nav-h><p class=win-title aria-hidden=true>kitty — ~/blog</p><h2 class=cmd id=nav-h><span aria-hidden=true>$ </span>ls ../</h2><ul class=side-nav><li><span class=side-label>older</span><a href=https://adnr.me/blog/post/setup-wrap-2026.html>Setup Wrap Up - 2026</a></li></ul><div class="actions side-links"><a class="btn btn-primary" href=https://adnr.me/blog/>cd ~/blog</a>
+<a class=btn href=https://adnr.me/blog/tags/index.html>tags</a></div></nav></div></div></main></body></html>
